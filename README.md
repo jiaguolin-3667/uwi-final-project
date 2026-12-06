@@ -6,6 +6,76 @@ ADSP 32030 final project (Jiaguo Lin).
 
 **Question.** Which NYC neighbourhoods (2020 NTAs) should DEP inspect first for water and sewer problems? Complaint volume is normalised by all 311 activity in each area, and the ranking is kept current as new requests and storms arrive.
 
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph SRC["1. Sources"]
+    direction LR
+    S311["NYC 311 via SODA API<br/>2010 to today, 45.7 M requests"]
+    SREF["NYC Open Data<br/>NTA polygons, hydrants, catch basins"]
+    SNOAA["NOAA GHCN-Daily<br/>Central Park, JFK, LaGuardia"]
+    S311 ~~~ SREF ~~~ SNOAA
+  end
+
+  subgraph LOOP["2. Daily loop on Google Cloud, started by Cloud Scheduler"]
+    direction LR
+    RUN["03:00 UTC: Cloud Run job uwi-poller<br/>311 requests changed since the watermark"]
+    STREAM["03:30 UTC: Dataproc uwi-daily, ephemeral<br/>Spark Structured Streaming: 1-day windows,<br/>2-day watermark, dedupe, alerts"]
+    RUN -- "landing JSON in GCS" --> STREAM
+  end
+
+  subgraph LAKE["3. Cloud Storage data lake, Parquet"]
+    direction LR
+    BRONZE["bronze<br/>typed 311 rows"]
+    BATCH["Dataproc uwi-batch<br/>ephemeral 3-node cluster"]
+    SILVER["silver<br/>water fact, NTA lookup"]
+    GOLD["gold<br/>NTA x month, rain by gauge,<br/>priority score"]
+    BRONZE --> BATCH --> SILVER --> GOLD
+  end
+
+  subgraph SERVE["4. Serving: MongoDB Atlas M0"]
+    direction LR
+    WR["water_requests<br/>since 2020, 2dsphere index"]
+    NTA["nta<br/>priority score per NTA"]
+    LIVE["nta_daily_live<br/>live windows and alerts"]
+    WR ~~~ NTA ~~~ LIVE
+  end
+
+  subgraph ANA["5. Analysis and checks"]
+    direction LR
+    DUCK["DuckDB SQL<br/>EDA, Q1 to Q5, sensitivity"]
+    MQL["MQL<br/>Q6 setWindowFields, Q7 geoNear"]
+    TWICE["Ask it twice<br/>Spark vs SQL vs MQL"]
+    CONC["CONCLUSIONS.md<br/>where DEP inspects first"]
+    DUCK --> TWICE
+    MQL --> TWICE
+    TWICE --> CONC
+  end
+
+  SEC["Secret Manager: MongoDB URI<br/>Cloud NAT: one static IP on the Atlas list"]
+
+  SRC -- "history, built once" --> LAKE
+  SRC -- "daily changes" --> LOOP
+  LOOP -- "stream Parquet and checkpoints" --> LAKE
+  LOOP -- "upserts" --> SERVE
+  LAKE -- "mongo/load.py" --> SERVE
+  LAKE --> ANA
+  SERVE --> ANA
+  SEC -.-> LOOP
+```
+
+Three course platforms do the work:
+- **Spark** on Dataproc, in batch and as Structured Streaming.
+- **MongoDB Atlas** serves the data.
+- **DuckDB** runs the SQL analysis.
+
+Google Cloud provides storage, scheduling, Cloud Run, secrets and networking. Clusters exist only while a workflow
+runs.
+
+Bronze was built once from the 31 GB of monthly CSV pulls (`spark/bronze.py`) and uploaded to GCS. From there,
+`uwi-batch` rebuilds silver and gold in the cloud, and the daily loop adds new and changed requests.
+
 ## Pipeline
 
 | Step | Code | Output |
