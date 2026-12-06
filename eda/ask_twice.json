@@ -1,0 +1,23 @@
+[
+  {
+    "check": "Water requests by category since 2020",
+    "agree": true,
+    "rows": 10,
+    "sql_total": 687655.0,
+    "mql_total": 687655.0
+  },
+  {
+    "check": "Top 10 NTAs by water requests in 2025",
+    "agree": true,
+    "rows": 10,
+    "sql_total": 12656.0,
+    "mql_total": 12656.0
+  },
+  {
+    "check": "Mean hours to close by category since 2020 (valid closures)",
+    "agree": true,
+    "rows": 10,
+    "sql_total": 1174.4042,
+    "mql_total": 1174.4042
+  }
+]

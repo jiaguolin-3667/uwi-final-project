@@ -1,0 +1,16 @@
+order,pattern,category,severity,note
+1,main break,supply_failure,3,possible water main break
+2,no water,supply_failure,3,loss of service
+3,pressure,supply_failure,2,low water pressure
+4,manhole cover missing,drainage_asset,3,open manhole is a safety emergency
+5,sewer odor,sewer_other,1,odor only
+6,backup|manhole overflow,sewer_backup,3,sewer backup into buildings or streets
+7,flooding|highway flood,flooding,3,street or highway flooding
+8,basement,flooding,2,excessive water in basement
+9,catch basin|culvert|curb piece|grating|manhole,drainage_asset,2,blocked or damaged drainage asset
+10,hydrant emergency|fire hydrant emergency,hydrant,2,hydrant emergency
+11,hydrant|hyd |valve box,hydrant,1,running / leaking / defective hydrant or its valve box
+12,meter|wasting|waste|illegal use,conservation,1,meter or water waste (checked before leak: meters can be leaking)
+13,dirty water|taste|odor|cloudy|milky|chemical|quality|particles|oil,water_quality,2,drinking-water quality
+14,leak,leak,2,leak in street or service line
+15,.*,other,1,everything not matched above

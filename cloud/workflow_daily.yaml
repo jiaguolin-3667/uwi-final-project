@@ -1,0 +1,33 @@
+# Dataproc workflow, triggered daily by Cloud Scheduler after the Cloud Run poller:
+# a single-node cluster runs the Structured Streaming job once over the new landing files
+# (Trigger.AvailableNow, checkpoints in GCS), writes Parquet + MongoDB Atlas, then the cluster is deleted.
+# Hard stop: the workflow (and its cluster) is torn down if it runs longer than this
+dagTimeout: 2700s
+jobs:
+- stepId: stream
+  pysparkJob:
+    mainPythonFileUri: __BUCKET__/code/streaming/stream_job.py
+    args: [--once, --files-per-trigger, "50"]
+    pythonFileUris: [__BUCKET__/code/spark/common.py, __BUCKET__/code/spark/silver.py]
+placement:
+  managedCluster:
+    clusterName: uwi-daily
+    config:
+      gceClusterConfig:
+        zoneUri: __ZONE__
+        subnetworkUri: default
+        internalIpOnly: true
+        serviceAccountScopes: [https://www.googleapis.com/auth/cloud-platform]
+      masterConfig:
+        numInstances: 1
+        machineTypeUri: n2-standard-4
+        diskConfig: {bootDiskType: pd-standard, bootDiskSizeGb: 100}
+      softwareConfig:
+        imageVersion: __IMAGE_VERSION__
+        properties:
+          dataproc:dataproc.allow.zero.workers: "true"
+          dataproc:pip.packages: shapely==2.1.1,pymongo==4.13.2
+          spark-env:SPARK_MASTER: yarn
+          spark-env:UWI_DATA: __BUCKET__/data
+          spark-env:UWI_RULES: __BUCKET__/config/descriptor_rules.csv
+          spark-env:UWI_MONGO_SECRET: __SECRET__

@@ -1,0 +1,40 @@
+# Dataproc workflow: create a 3-node cluster, run bronze -> silver -> gold over the full 311 history,
+# delete the cluster. Instantiate on demand: gcloud dataproc workflow-templates instantiate uwi-batch
+# __BUCKET__ / __ZONE__ / __IMAGE_VERSION__ are filled in by cloud/deploy.sh
+# Hard stop: the workflow (and its cluster) is torn down if it runs longer than this
+dagTimeout: 5400s
+jobs:
+- stepId: silver
+  pysparkJob:
+    mainPythonFileUri: __BUCKET__/code/spark/silver.py
+    pythonFileUris: [__BUCKET__/code/spark/common.py]
+- stepId: gold
+  prerequisiteStepIds: [silver]
+  pysparkJob:
+    mainPythonFileUri: __BUCKET__/code/spark/gold.py
+    pythonFileUris: [__BUCKET__/code/spark/common.py, __BUCKET__/code/spark/silver.py]
+placement:
+  managedCluster:
+    clusterName: uwi-batch
+    config:
+      gceClusterConfig:
+        zoneUri: __ZONE__
+        subnetworkUri: default
+        internalIpOnly: true
+        serviceAccountScopes: [https://www.googleapis.com/auth/cloud-platform]
+      masterConfig:
+        numInstances: 1
+        machineTypeUri: n2-standard-4
+        diskConfig: {bootDiskType: pd-standard, bootDiskSizeGb: 100}
+      workerConfig:
+        numInstances: 2
+        machineTypeUri: n2-standard-4
+        diskConfig: {bootDiskType: pd-standard, bootDiskSizeGb: 100}
+      softwareConfig:
+        imageVersion: __IMAGE_VERSION__
+        properties:
+          dataproc:pip.packages: shapely==2.1.1,pymongo==4.13.2
+          spark-env:SPARK_MASTER: yarn
+          spark-env:UWI_DATA: __BUCKET__/data
+          spark-env:UWI_RULES: __BUCKET__/config/descriptor_rules.csv
+          spark-env:UWI_STATIONS: __BUCKET__/config/rain_stations.csv

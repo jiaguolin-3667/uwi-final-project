@@ -1,0 +1,6 @@
+# Cloud Build only needs the poller and its Dockerfile
+*
+!streaming/
+!streaming/poller.py
+!cloud/
+!cloud/poller.Dockerfile
