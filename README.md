@@ -93,6 +93,7 @@ Bronze was built once from the 31 GB of monthly CSV pulls (`spark/bronze.py`) an
 | Spark Structured Streaming | `streaming/stream_job.py` | `data/stream/*`, Atlas `nta_daily_live` |
 | Q1–Q7: hard queries in SQL and MQL, each checked against a second engine | `queries/run_sql.py`, `queries/run_mql.py` | `queries/RESULTS_SQL.md`, `queries/RESULTS_MQL.md` |
 | Check-in slides | `slides/build_deck.py` | `slides/UWI_checkin.pptx` |
+| Final presentation deck | `slides/build_final.py` | `slides/UWI_final.pptx`, `slides/UWI_final.pdf` |
 
 ## How to run
 
